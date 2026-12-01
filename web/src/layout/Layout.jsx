@@ -10,6 +10,7 @@ import { USE_MOCKS } from '../api/client';
 import { APP_NAME } from '../brand';
 import Logo from '../components/Logo';
 import OfflineBanner from '../components/OfflineBanner';
+import InstallButton from '../components/InstallButton';
 import NotificationBell from '../components/NotificationBell';
 
 // Menu icons, matched by route so roles.js stays a plain list.
@@ -82,6 +83,7 @@ export default function Layout() {
             </div>
           ))}
         </nav>
+        <div className="sidebar-install"><InstallButton /></div>
         <div className="sidebar-footer">
           <span className={USE_MOCKS ? 'status-dot is-sample' : 'status-dot'} aria-hidden="true" />
           <span><strong>{USE_MOCKS ? 'Mock data' : 'Live system'}</strong><small>{USE_MOCKS ? 'Sample records only' : 'Connected to the backend'}</small></span>
