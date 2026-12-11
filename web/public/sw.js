@@ -1,9 +1,10 @@
 // Service worker for the installable app. It only keeps the app's own files (the page shell, scripts, styles, icons)
 // so the app opens quickly and shows its offline screen without a network.
 // It NEVER stores data from the backend: requests to the API go straight to the network, so no logins or records are kept here.
-const VERSION = 'nova-v1';
+const VERSION = 'nova-v2';
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
+const HASHED = /^\/assets\/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/;
 const SHELL_FILES = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -33,12 +34,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Built files have a fingerprint in their name, so a saved copy is never out of date.
-  if (url.pathname.startsWith('/assets/')) {
+  // Built files have a fingerprint in their name (index-BrBL8uNq.js), so a saved copy is never out of date.
+  if (url.pathname.startsWith('/assets/') && HASHED.test(url.pathname)) {
     event.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(ASSET_CACHE).then((c) => c.put(req, copy)); }
         return res;
+      })));
+    return;
+  }
+
+  // Other pictures in /assets/ (like the login photo) have no fingerprint: show the saved copy, refresh it in the background.
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.open(ASSET_CACHE).then((cache) => cache.match(req).then((hit) => {
+        const fresh = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
+        return hit || fresh;
       })));
     return;
   }

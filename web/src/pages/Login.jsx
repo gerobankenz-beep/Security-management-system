@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, CalendarCheck, MapPinCheck, BellRing, LogIn } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, CalendarCheck, MapPinCheck, BellRing, LogIn, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { homeFor } from '../auth/roles';
-import { USE_MOCKS } from '../api/client';
 import { APP_NAME, APP_TAGLINE } from '../brand';
 import Logo from '../components/Logo';
 
@@ -14,6 +13,8 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const [showResetHelp, setShowResetHelp] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -24,7 +25,7 @@ export default function Login() {
     setError(null);
     setBusy(true);
     try {
-      const loggedIn = await login(email, password);
+      const loggedIn = await login(email, password, remember);
       const from = location.state && location.state.from;
       navigate(from && from !== '/login' ? from : homeFor(loggedIn.role), { replace: true });
     } catch (err) {
@@ -37,9 +38,10 @@ export default function Login() {
   return (
     <div className="login-split">
       <section className="login-brand" aria-label={APP_NAME}>
-        <Logo className="login-watermark" />
+        <img className="login-photo" src="/assets/patrol-night.webp" alt="" />
         <div className="login-logo">
-          <Logo />
+          <span className="login-logo-mark"><Logo variant="emerald" /></span>
+          <span>Guard &amp; Patrol Operations</span>
         </div>
         <div className="login-hero">
           <h1>{APP_NAME}</h1>
@@ -50,50 +52,69 @@ export default function Login() {
             <li><span className="pt-icon"><BellRing size={18} aria-hidden="true" /></span>Alerts for no-shows and missed rounds</li>
           </ul>
         </div>
-        <div className="login-preview" aria-hidden="true">
-          <div className="lp-head"><span>Tonight's coverage</span><em>Sample view</em></div>
+        <div className="login-preview" aria-label="Tonight's coverage preview">
+          <div className="lp-head">
+            <span><strong>Tonight's coverage</strong><small>Night shift · 22:00 – 06:00</small></span>
+            <em>Sample view</em>
+          </div>
           <div className="lp-row"><span>Head office</span><b>4 / 4</b><i><u style={{ width: '100%' }} /></i></div>
           <div className="lp-row"><span>Warehouse</span><b>3 / 4</b><i><u className="is-short" style={{ width: '75%' }} /></i></div>
           <div className="lp-row"><span>North gate</span><b>2 / 2</b><i><u style={{ width: '100%' }} /></i></div>
         </div>
-        <div className="login-foot">&copy; {new Date().getFullYear()} {APP_NAME}</div>
       </section>
 
       <section className="login-panel">
         <form className="login-card" onSubmit={handleSubmit}>
-          <span className="login-eyebrow">Operations portal</span>
-          <h2>Welcome back</h2>
-          <p className="muted">Sign in to your account to continue.</p>
-
-          <label htmlFor="email">Email</label>
-          <div className="input-icon">
-            <Mail size={17} aria-hidden="true" />
-            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="you@company.com" required />
-          </div>
-
-          <label htmlFor="password">Password</label>
-          <div className="input-icon">
-            <Lock size={17} aria-hidden="true" />
-            <input id="password" className="has-peek" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-            <button type="button" className="peek" onClick={() => setShowPassword((v) => !v)} aria-pressed={showPassword}>
-              {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-              <span className="sr-only">{showPassword ? 'Hide' : 'Show'}</span>
-            </button>
-          </div>
+          <header className="login-card-header">
+            <span className="login-eyebrow">Operations portal</span>
+            <h2>Welcome back</h2>
+            <p>Sign in to your account to continue.</p>
+          </header>
 
           {error && <div className="error-box" role="alert">{error.message}</div>}
+          {showResetHelp && (
+            <div className="login-help" role="status">
+              Contact your system administrator to reset your password.
+            </div>
+          )}
+
+          <div className="login-field">
+            <label htmlFor="email">Email</label>
+            <div className="input-icon">
+              <Mail size={18} aria-hidden="true" />
+              <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" placeholder="you@company.com" required />
+            </div>
+          </div>
+
+          <div className="login-field">
+            <div className="login-label-row">
+              <label htmlFor="password">Password</label>
+              <button type="button" className="login-forgot" onClick={() => setShowResetHelp((value) => !value)}>
+                Forgot password?
+              </button>
+            </div>
+            <div className="input-icon">
+              <Lock size={18} aria-hidden="true" />
+              <input id="password" className="has-peek" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="Enter your password" required />
+              <button type="button" className="peek" onClick={() => setShowPassword((v) => !v)} aria-pressed={showPassword} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
+            </div>
+          </div>
+
+          <label className="login-remember">
+            <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+            <span>Keep me signed in on this terminal</span>
+          </label>
 
           <button className="btn btn-primary" type="submit" disabled={busy}>
             <LogIn size={17} aria-hidden="true" />{busy ? 'Signing in...' : 'Sign in'}
           </button>
-
-          {USE_MOCKS && (
-            <p className="muted small">
-              Mock mode. Try admin@example.com, manager@example.com, supervisor@example.com or grace@example.com
-              (client) with password Password123!
-            </p>
-          )}
         </form>
+        <footer className="login-security">
+          <ShieldCheck size={16} aria-hidden="true" />
+          <span>Security that matters</span>
+        </footer>
       </section>
     </div>
   );

@@ -9,9 +9,16 @@ export const USE_MOCKS = String(import.meta.env.VITE_USE_MOCKS) === 'true';
 const TIMEOUT_MS = Number(import.meta.env.VITE_REQUEST_TIMEOUT_MS) || 10000;
 
 const TOKEN_KEY = 'patrol_token';
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const setToken = (token) => localStorage.setItem(TOKEN_KEY, token);
-export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+export const getToken = () => localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+export const setToken = (token, persistent = true) => {
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  (persistent ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+};
+export const clearToken = () => {
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+};
 
 // The AuthContext registers a function here so any 401 logs the user out.
 let onUnauthorized = () => {};

@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
   const clearSession = useCallback(() => {
     clearToken();
     localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(USER_KEY);
     clearCache(); // do not leave saved data behind on a shared computer
     setUser(null);
   }, []);
@@ -28,10 +29,12 @@ export function AuthProvider({ children }) {
       .finally(() => setReady(true));
   }, [clearSession]);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (email, password, remember = true) => {
     const { data } = await authApi.login(email, password);
-    setToken(data.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+    setToken(data.token, remember);
+    localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(USER_KEY);
+    (remember ? localStorage : sessionStorage).setItem(USER_KEY, JSON.stringify(data.user));
     setUser(data.user);
     return data.user;
   }, []);
